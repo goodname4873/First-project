@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生成绩统计分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 16px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #6366f1;
+            color: white;
+            padding: 24px 32px;
+            text-align: left;
+            border-bottom: none;
+        }
+        
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+        }
+        
+        .header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 0.875rem;
+            font-weight: 400;
+        }
+        
+        .upload-section {
+            padding: 24px 32px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: #f9fafb;
+        }
+        
+        .upload-area:hover {
+            border-color: #6366f1;
+            background: #f8faff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #059669;
+            background: #f0fdf4;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 12px;
+            transition: background 0.2s ease;
+        }
+        
+        .upload-btn:hover {
+            background: #5856eb;
+        }
+        
+        .content-section {
+            padding: 24px 32px 32px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .tab {
+            padding: 12px 0;
+            margin-right: 32px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6b7280;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .tab.active {
+            color: #6366f1;
+            border-bottom-color: #6366f1;
+        }
+        
+        .tab:hover {
+            color: #374151;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .stat-card:hover {
+            border-color: #d1d5db;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .stat-card h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #111827;
+        }
+        
+        .stat-card p {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin: 0;
+            font-weight: 500;
+        }
+        
+        .stat-card[data-color="primary"] h3 {
+            color: #6366f1;
+        }
+        
+        .stat-card[data-color="success"] h3 {
+            color: #059669;
+        }
+        
+        .stat-card[data-color="warning"] h3 {
+            color: #d97706;
+        }
+        
+        .stat-card[data-color="danger"] h3 {
+            color: #dc2626;
+        }
+        
+        .student-card {
+            background: transparent;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            overflow: hidden;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        
+        .student-card.failing {
+            border: none;
+            background: transparent;
+        }
+        
+        .student-card:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        .student-header {
+            background: transparent;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            min-height: 48px;
+        }
+        
+        .student-header:hover {
+            background: rgba(243, 232, 255, 0.3);
+        }
+        
+        .student-card.failing .student-header {
+            background: transparent;
+        }
+        
+        .student-card.failing .student-header:hover {
+            background: rgba(243, 232, 255, 0.3);
+        }
+        
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .student-basic {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .student-info h3 {
+            margin: 0;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .student-info p {
+            margin: 0;
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+        
+        .student-class-badge {
+            background: #9333ea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 32px;
+            text-align: center;
+        }
+        
+        .student-card.failing .student-class-badge {
+            background: #ef4444;
+        }
+        
+        .student-score-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .total-score {
+            font-size: 1.125rem;
+            font-weight: 600;
+            text-align: right;
+            color: #111827;
+        }
+        
+        .total-score.score-low {
+            color: #ef4444;
+        }
+        
+        .expand-icon {
+            font-size: 0.875rem;
+            transition: transform 0.2s ease;
+            color: #9ca3af;
+            width: 16px;
+            text-align: center;
+        }
+        
+        .student-card.expanded {
+            border: 1px solid #c084fc;
+            background: white;
+        }
+        
+        .student-card.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+        
+        .student-card.expanded .student-header {
+            background: #f3e8ff;
+        }
+        
+        .student-card.expanded .student-header:hover {
+            background: #ede4ff;
+        }
+        
+        .student-details {
+            display: none;
+            padding: 16px;
+            border-top: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        
+        .student-card.expanded .student-details {
+            display: block;
+        }
+        
+        .score-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .score-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            text-align: center;
+        }
+        
+        .score-item h4 {
+            margin: 0 0 4px 0;
+            font-size: 0.75rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        
+        .score-item .score {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .chart-mini {
+            height: 220px;
+            margin-top: 12px;
+            padding: 16px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .chart-mini canvas {
+            max-width: 100%;
+            height: auto !important;
+        }
+        
+        .history-manager {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1000;
+        }
+        
+        .history-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80%;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .history-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-content {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+        }
+        
+        .history-info h4 {
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+        
+        .history-info p {
+            margin: 0;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        
+        .history-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-small {
+            padding: 5px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .score-low {
+            color: #dc3545;
+            font-weight: bold;
+            background: #ffe6e6;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #6c757d;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>学生成绩统计分析系统</h1>
+            <p>支持Excel文件上传，自动分析学生成绩趋势</p>
+        </div>
+        
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div>
+                    <h3>上传学生成绩Excel文件</h3>
+                    <p>支持 .xlsx 和 .xls 格式，拖拽文件到此处或点击上传</p>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        选择文件
+                    </button>
+                    
+                    <!-- 考试日期设置 -->
+                    <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                        <label for="examDate" style="display: block; margin-bottom: 8px; font-weight: bold;">
+                            考试日期 (可选，系统将自动从文件名识别):
+                        </label>
+                        <input type="date" id="examDate" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 200px;">
+                        <small style="display: block; margin-top: 5px; color: #6c757d;">
+                            如不设置，系统将尝试从文件名自动识别日期
+                        </small>
+                    </div>
+                    
+                    <!-- 历史数据状态 -->
+                    <div id="historyStatus" style="margin-top: 15px; padding: 10px; background: #e3f2fd; border-radius: 5px; color: #1976d2;">
+                        <small>📊 当前已存储 <span id="historyCount">0</span> 次考试记录</small>
+                        <button onclick="showHistoryManager()" style="margin-left: 15px; padding: 5px 10px; background: #2196f3; color: white; border: none; border-radius: 3px; cursor: pointer;">
+                            管理历史数据
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在处理文件...</p>
+        </div>
+        
+        <div class="content-section" id="contentSection" style="display: none;">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('overview')">概览统计</button>
+                <button class="tab" onclick="showTab('students')">学生成绩</button>
+            </div>
+            
+            <div id="overview" class="tab-content active">
+                <!-- 考试时间选择器 -->
+                <div style="margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <label for="examTimeFilter" style="display: block; margin-bottom: 10px; font-weight: bold;">
+                        选择查看的考试时间：
+                    </label>
+                    <select id="examTimeFilter" onchange="filterByExamTime()" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; width: 300px; margin-right: 15px;">
+                        <option value="all">显示所有考试的综合统计</option>
+                    </select>
+                    <small style="display: block; margin-top: 8px; color: #6c757d;">
+                        选择特定考试可查看该次考试的详细数据和截至该时间的成绩趋势
+                    </small>
+                </div>
+                
+                <div class="stats-grid" id="statsGrid">
+                </div>
+                
+                <!-- 各次考试概览 -->
+                <div id="examOverview" style="margin-top: 30px;">
+                    <h3 style="margin-bottom: 20px; color: #333;">各次考试概览</h3>
+                    <div id="examCards" class="stats-grid">
+                        <!-- 考试卡片将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div id="students" class="tab-content">
+                <!-- 学生页面的筛选选择器 -->
+                <div style="margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; display: flex; gap: 20px; align-items: end; flex-wrap: wrap;">
+                    <div>
+                        <label for="studentExamFilter" style="display: block; margin-bottom: 8px; font-weight: bold;">
+                            选择查看的考试：
+                        </label>
+                        <select id="studentExamFilter" onchange="filterStudentsByExam()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 280px;">
+                            <option value="latest">显示最新成绩</option>
+                        </select>
+                        <small style="display: block; margin-top: 3px; color: #6c757d;">
+                            成绩趋势图将显示截至所选考试时间的历史数据
+                        </small>
+                    </div>
+                    
+                    <div>
+                        <label for="failingFilter" style="display: block; margin-bottom: 8px; font-weight: bold;">
+                            成绩筛选：
+                        </label>
+                        <select id="failingFilter" onchange="filterStudentsByExam()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 180px;">
+                            <option value="all">显示所有学生</option>
+                            <option value="failing">只显示不及格</option>
+                            <option value="passing">只显示及格</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <button onclick="toggleAllDetails()" id="toggleAllBtn" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                            展开全部详情
+                        </button>
+                        <small style="display: block; margin-top: 3px; color: #6c757d;">
+                            批量展开/折叠所有学生详情
+                        </small>
+                    </div>
+                </div>
+                
+                <div id="studentsContainer">
+                    <!-- 学生成绩卡片将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 历史数据管理弹窗 -->
+    <div id="historyManager" class="history-manager">
+        <div class="history-modal">
+            <div class="history-header">
+                <h3>历史考试数据管理</h3>
+                <button onclick="closeHistoryManager()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">&times;</button>
+            </div>
+            <div class="history-content">
+                <div id="historyList">
+                    <!-- 历史记录将在这里显示 -->
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button onclick="clearAllHistory()" class="btn-small btn-danger">
+                        清空所有历史数据
+                    </button>
+                    <button onclick="exportHistory()" class="btn-small btn-info">
+                        导出历史数据
+                    </button>
+                    <button onclick="closeHistoryManager()" class="btn-small btn-secondary">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let currentChart = null;
+        let historyData = {
+            examHistory: [],
+            settings: {
+                autoDetectDate: true,
+                maxHistoryRecords: 50
+            }
+        };
+        
+        // 数据持久化管理
+        const DataManager = {
+            // 保存数据到localStorage
+            save: function() {
+                try {
+                    localStorage.setItem('studentScoreHistory', JSON.stringify(historyData));
+                    return true;
+                } catch (e) {
+                    console.error('数据保存失败:', e);
+                    return false;
+                }
+            },
+            
+            // 从localStorage加载数据
+            load: function() {
+                try {
+                    const stored = localStorage.getItem('studentScoreHistory');
+                    if (stored) {
+                        historyData = JSON.parse(stored);
+                        // 确保数据结构完整
+                        if (!historyData.examHistory) historyData.examHistory = [];
+                        if (!historyData.settings) historyData.settings = {
+                            autoDetectDate: true,
+                            maxHistoryRecords: 50
+                        };
+                    }
+                    return true;
+                } catch (e) {
+                    console.error('数据加载失败:', e);
+                    return false;
+                }
+            },
+            
+            // 清空所有历史数据
+            clear: function() {
+                historyData.examHistory = [];
+                this.save();
+            },
+            
+            // 添加新的考试记录
+            addExam: function(examRecord) {
+                // 检查是否已存在相同的考试记录
+                const existingIndex = historyData.examHistory.findIndex(
+                    exam => exam.examId === examRecord.examId
+                );
+                
+                if (existingIndex !== -1) {
+                    // 询问用户是否覆盖
+                    if (confirm(`检测到已存在 "${examRecord.fileName}" 的数据，是否覆盖？`)) {
+                        historyData.examHistory[existingIndex] = examRecord;
+                    } else {
+                        return false;
+                    }
+                } else {
+                    historyData.examHistory.push(examRecord);
+                }
+                
+                // 限制历史记录数量
+                if (historyData.examHistory.length > historyData.settings.maxHistoryRecords) {
+                    historyData.examHistory.shift(); // 删除最旧的记录
+                }
+                
+                this.save();
+                return true;
+            },
+            
+            // 获取所有历史数据
+            getHistory: function() {
+                return historyData.examHistory;
+            },
+            
+            // 获取学生的历史成绩
+            getStudentHistory: function(studentId) {
+                const studentHistory = [];
+                historyData.examHistory.forEach(exam => {
+                    const student = exam.students.find(s => s.studentId === studentId);
+                    if (student) {
+                        studentHistory.push({
+                            examDate: exam.examDate,
+                            examId: exam.examId,
+                            fileName: exam.fileName,
+                            ...student
+                        });
+                    }
+                });
+                return studentHistory.sort((a, b) => new Date(a.examDate) - new Date(b.examDate));
+            },
+            
+            // 从文件名提取日期
+            extractDateFromFileName: function(fileName) {
+                // 尝试多种日期格式
+                const datePatterns = [
+                    /(\d{4})-(\d{2})-(\d{2})/,  // YYYY-MM-DD
+                    /(\d{4})(\d{2})(\d{2})/,     // YYYYMMDD
+                    /(\d{2})-(\d{2})-(\d{4})/,  // DD-MM-YYYY
+                    /(\d{2})(\d{2})(\d{4})/     // DDMMYYYY
+                ];
+                
+                for (const pattern of datePatterns) {
+                    const match = fileName.match(pattern);
+                    if (match) {
+                        if (pattern.source.includes('(\\d{4})') && pattern.source.indexOf('(\\d{4})') === 1) {
+                            // YYYY开头的格式
+                            return `${match[1]}-${match[2]}-${match[3]}`;
+                        } else {
+                            // DD开头的格式
+                            return `${match[3]}-${match[2]}-${match[1]}`;
+                        }
+                    }
+                }
+                
+                // 如果无法提取，返回今天的日期
+                return new Date().toISOString().split('T')[0];
+            }
+        };
+        
+        // 页面加载时加载历史数据
+        document.addEventListener('DOMContentLoaded', function() {
+            DataManager.load();
+            updateHistoryStatus();
+            
+            // 如果有历史数据，自动加载显示
+            if (DataManager.getHistory().length > 0) {
+                loadAllHistoryData();
+                displayResults();
+            }
+        });
+        
+        // 历史数据管理界面
+        function showHistoryManager() {
+            const modal = document.getElementById('historyManager');
+            modal.style.display = 'block';
+            renderHistoryList();
+        }
+        
+        function closeHistoryManager() {
+            document.getElementById('historyManager').style.display = 'none';
+        }
+        
+        function renderHistoryList() {
+            const historyList = document.getElementById('historyList');
+            const history = DataManager.getHistory();
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: #6c757d;">暂无历史数据</p>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(exam => {
+                const uploadDate = new Date(exam.uploadTime);
+                const studentCount = exam.students.length;
+                const avgScore = (exam.students.reduce((sum, s) => sum + s.totalScore, 0) / studentCount).toFixed(1);
+                
+                return `
+                    <div class="history-item">
+                        <div class="history-info">
+                            <h4>${exam.fileName}</h4>
+                            <p>考试日期: ${exam.examDate} | 上传时间: ${uploadDate.toLocaleDateString()}</p>
+                            <p>学生数: ${studentCount}人 | 平均分: ${avgScore}分</p>
+                        </div>
+                        <div class="history-actions">
+                            <button onclick="editExamDate('${exam.examId}')" class="btn-small btn-info">
+                                编辑日期
+                            </button>
+                            <button onclick="deleteExam('${exam.examId}')" class="btn-small btn-danger">
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function editExamDate(examId) {
+            const history = DataManager.getHistory();
+            const exam = history.find(e => e.examId === examId);
+            if (!exam) return;
+            
+            const newDate = prompt('请输入新的考试日期 (YYYY-MM-DD):', exam.examDate);
+            if (newDate && /^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+                exam.examDate = newDate;
+                exam.examId = `${newDate}_${exam.fileName.replace(/\.[^/.]+$/, "")}`;
+                DataManager.save();
+                renderHistoryList();
+                
+                // 如果当前正在显示数据，刷新显示
+                if (document.getElementById('contentSection').style.display !== 'none') {
+                    loadAllHistoryData();
+                    displayResults();
+                }
+            } else if (newDate) {
+                alert('日期格式不正确，请使用 YYYY-MM-DD 格式');
+            }
+        }
+        
+        function deleteExam(examId) {
+            if (confirm('确定要删除这次考试记录吗？此操作不可恢复。')) {
+                historyData.examHistory = historyData.examHistory.filter(e => e.examId !== examId);
+                DataManager.save();
+                updateHistoryStatus();
+                renderHistoryList();
+                
+                // 如果当前正在显示数据，刷新显示
+                if (document.getElementById('contentSection').style.display !== 'none') {
+                    loadAllHistoryData();
+                    if (DataManager.getHistory().length > 0) {
+                        displayResults();
+                    } else {
+                        document.getElementById('contentSection').style.display = 'none';
+                    }
+                }
+            }
+        }
+        
+        function clearAllHistory() {
+            if (confirm('确定要清空所有历史数据吗？此操作不可恢复。')) {
+                DataManager.clear();
+                updateHistoryStatus();
+                renderHistoryList();
+                document.getElementById('contentSection').style.display = 'none';
+            }
+        }
+        
+        function exportHistory() {
+            const history = DataManager.getHistory();
+            if (history.length === 0) {
+                alert('没有数据可以导出');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(historyData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `学生成绩历史数据_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // 点击遮罩关闭弹窗
+        document.getElementById('historyManager').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeHistoryManager();
+            }
+        });
+
+        // 文件上传处理
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('drop', handleDrop);
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            processFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            processFiles(files);
+        }
+
+        function processFiles(files) {
+            if (files.length === 0) return;
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('contentSection').style.display = 'none';
+            
+            let processedFiles = 0;
+            
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        
+                        // 获取考试日期
+                        const examDateInput = document.getElementById('examDate');
+                        const examDate = examDateInput.value || DataManager.extractDateFromFileName(file.name);
+                        
+                        // 创建考试记录
+                        const examId = `${examDate}_${file.name.replace(/\.[^/.]+$/, "")}`;
+                        const processedData = processStudentData(jsonData, file.name);
+                        
+                        const examRecord = {
+                            examId: examId,
+                            fileName: file.name,
+                            examDate: examDate,
+                            uploadTime: new Date().toISOString(),
+                            students: processedData
+                        };
+                        
+                        // 保存到历史数据
+                        if (DataManager.addExam(examRecord)) {
+                            updateHistoryStatus();
+                        }
+                        
+                        processedFiles++;
+                        if (processedFiles === files.length) {
+                            // 重新加载所有历史数据用于显示
+                            loadAllHistoryData();
+                            displayResults();
+                            // 清空日期输入
+                            examDateInput.value = '';
+                        }
+                    } catch (error) {
+                        console.error('文件处理错误:', error);
+                        alert('文件处理失败: ' + file.name);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        
+        // 加载所有历史数据用于显示
+        function loadAllHistoryData() {
+            allData = [];
+            const history = DataManager.getHistory();
+            
+            // 将所有历史考试的学生数据合并
+            history.forEach(exam => {
+                exam.students.forEach(student => {
+                    allData.push({
+                        ...student,
+                        fileName: exam.fileName,
+                        examDate: exam.examDate,
+                        examId: exam.examId
+                    });
+                });
+            });
+        }
+        
+        // 更新历史数据状态显示
+        function updateHistoryStatus() {
+            const count = DataManager.getHistory().length;
+            document.getElementById('historyCount').textContent = count;
+        }
+
+        function processStudentData(data, fileName) {
+            // 按学号+试卷编号+日期组合分组处理
+            const studentGroups = {};
+            
+            data.forEach(row => {
+                const studentId = row['学号'] || row['学籍号'] || '';
+                const name = row['姓名'] || '';
+                const examNumber = row['序列号'] || row['试卷编号'] || '';
+                const submitTime = row['毕业时间'] || row['交卷时间'] || '';
+                
+                // 临时调试：打印前几个学生的交卷时间数据
+                if (Object.keys(studentGroups).length < 3) {
+                    console.log(`学生 ${name} 的交卷时间数据:`, submitTime);
+                }
+                
+                if (!studentId) return;
+                
+                // 从submitTime提取日期部分作为分组依据
+                let submitDate = '';
+                if (submitTime) {
+                    const date = new Date(submitTime);
+                    if (!isNaN(date.getTime())) {
+                        submitDate = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+                    } else if (submitTime.includes(' ')) {
+                        submitDate = submitTime.split(' ')[0];
+                    }
+                }
+                
+                // 使用学号+试卷编号+日期作为唯一标识（同一天同试卷取最高分）
+                const uniqueKey = `${studentId}_${examNumber}_${submitDate}`;
+                
+                if (!studentGroups[uniqueKey]) {
+                    studentGroups[uniqueKey] = {
+                        name: name,
+                        studentId: studentId,
+                        examNumber: examNumber,
+                        submitTime: submitTime,
+                        submitDate: submitDate,
+                        submissions: []
+                    };
+                }
+                
+                // 提取总成绩和详细成绩
+                let totalScore = 0;
+                const scoreDetails = {};
+                
+                Object.keys(row).forEach(key => {
+                    if (key === '成绩') {
+                        totalScore = parseFloat(row[key]) || 0;
+                    } else if (key.includes('单选题') || key.includes('单项选择题') || key.includes('程序设计') || 
+                               key.includes('数据处理') || key.includes('练习') || key.includes('IP') || 
+                               key.includes('选择题') || key.includes('填空题')) {
+                        const score = parseFloat(row[key]);
+                        if (!isNaN(score)) {
+                            scoreDetails[key] = score;
+                        }
+                    }
+                });
+                
+                studentGroups[uniqueKey].submissions.push({
+                    totalScore: totalScore,
+                    scoreDetails: scoreDetails,
+                    submitTime: submitTime
+                });
+            });
+            
+            // 处理每个学号+试卷编号+日期组合，取最高分
+            const processedData = [];
+            
+            Object.values(studentGroups).forEach(group => {
+                const classInfo = extractClassInfo(group.studentId.toString());
+                
+                // 如果同一天同一学生同一试卷有多次提交，取最高分
+                const bestSubmission = group.submissions.reduce((best, current) => {
+                    return current.totalScore > best.totalScore ? current : best;
+                }, group.submissions[0] || {totalScore: 0, scoreDetails: {}});
+                
+                // 转换详细成绩格式
+                const scoreDetails = [];
+                Object.keys(bestSubmission.scoreDetails).forEach(subject => {
+                    scoreDetails.push({
+                        subject: subject,
+                        score: bestSubmission.scoreDetails[subject]
+                    });
+                });
+                
+                processedData.push({
+                    name: group.name,
+                    studentId: group.studentId,
+                    examNumber: group.examNumber,
+                    submitTime: bestSubmission.submitTime,  // 使用最高分的提交时间
+                    submitDate: group.submitDate,
+                    class: classInfo.class,
+                    seatNumber: classInfo.seatNumber,
+                    totalScore: bestSubmission.totalScore,
+                    scoreDetails: scoreDetails,
+                    fileName: fileName
+                });
+            });
+            
+            return processedData;
+        }
+
+        function extractClassInfo(studentId) {
+            // 例如: 20240917 -> 班级: 9, 座号: 17
+            if (studentId.length >= 8) {
+                const yearPart = studentId.substring(0, 4); // 2024
+                const classPart = studentId.substring(4, 6); // 09
+                const seatPart = studentId.substring(6, 8); // 17
+                
+                return {
+                    class: parseInt(classPart).toString(), // 去掉前导0
+                    seatNumber: parseInt(seatPart).toString()
+                };
+            }
+            return {
+                class: '未知',
+                seatNumber: '未知'
+            };
+        }
+
+        function displayResults() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('contentSection').style.display = 'block';
+            
+            populateExamFilters();
+            displayOverview();
+            displayStudentsTable();
+            displayTrendsChart();
+        }
+        
+        // 填充考试时间选择器
+        function populateExamFilters() {
+            const history = DataManager.getHistory().sort((a, b) => new Date(b.examDate) - new Date(a.examDate));
+            
+            // 填充概览页面的选择器
+            const overviewFilter = document.getElementById('examTimeFilter');
+            overviewFilter.innerHTML = '<option value="all">显示所有考试的综合统计</option>';
+            
+            // 填充学生页面的选择器
+            const studentFilter = document.getElementById('studentExamFilter');
+            studentFilter.innerHTML = '<option value="latest">显示最新成绩</option>';
+            
+            history.forEach(exam => {
+                const date = new Date(exam.examDate);
+                const dateStr = `${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日`;
+                const optionText = `${dateStr} - ${exam.fileName}`;
+                
+                // 概览选择器
+                const overviewOption = document.createElement('option');
+                overviewOption.value = exam.examId;
+                overviewOption.textContent = optionText;
+                overviewFilter.appendChild(overviewOption);
+                
+                // 学生选择器
+                const studentOption = document.createElement('option');
+                studentOption.value = exam.examId;
+                studentOption.textContent = optionText;
+                studentFilter.appendChild(studentOption);
+            });
+        }
+        
+        // 按考试时间筛选概览数据
+        function filterByExamTime() {
+            const selectedExam = document.getElementById('examTimeFilter').value;
+            displayOverview(selectedExam);
+        }
+        
+        // 按考试筛选学生数据
+        function filterStudentsByExam() {
+            const selectedExam = document.getElementById('studentExamFilter').value;
+            // 重置展开状态
+            allExpanded = false;
+            document.getElementById('toggleAllBtn').textContent = '展开全部详情';
+            displayStudentsTable(selectedExam);
+        }
+
+        function displayOverview(selectedExamId = 'all') {
+            const statsGrid = document.getElementById('statsGrid');
+            const examCards = document.getElementById('examCards');
+            const history = DataManager.getHistory();
+            
+            if (selectedExamId === 'all') {
+                // 显示综合统计
+                displayComprehensiveStats();
+            } else {
+                // 显示特定考试的统计
+                displaySingleExamStats(selectedExamId);
+            }
+            
+            // 显示各次考试概览卡片
+            displayExamOverviewCards();
+        }
+        
+        function displayComprehensiveStats() {
+            const statsGrid = document.getElementById('statsGrid');
+            
+            // 获取去重的学生数据（每个学生只取最新的成绩）
+            const uniqueStudents = {};
+            allData.forEach(student => {
+                const existing = uniqueStudents[student.studentId];
+                if (!existing || new Date(student.examDate) > new Date(existing.examDate)) {
+                    uniqueStudents[student.studentId] = student;
+                }
+            });
+            
+            const students = Object.values(uniqueStudents);
+            const totalStudents = students.length;
+            const historyCount = DataManager.getHistory().length;
+            
+            // 计算班级数
+            const classes = new Set(students.map(s => s.class));
+            const classCount = classes.size;
+            
+            // 计算基于总分的统计数据
+            let totalScores = 0;
+            let failingCount = 0;
+            
+            students.forEach(student => {
+                totalScores += student.totalScore;
+                if (student.totalScore < 60) {
+                    failingCount++;
+                }
+            });
+            
+            const averageScore = totalStudents > 0 ? (totalScores / totalStudents).toFixed(1) : 0;
+            const passingRate = totalStudents > 0 ? (((totalStudents - failingCount) / totalStudents) * 100).toFixed(1) : 0;
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card" data-color="primary">
+                    <h3>${totalStudents}</h3>
+                    <p>总学生数</p>
+                </div>
+                <div class="stat-card" data-color="success">
+                    <h3>${averageScore}</h3>
+                    <p>综合平均分</p>
+                </div>
+                <div class="stat-card" data-color="primary">
+                    <h3>${passingRate}%</h3>
+                    <p>综合及格率</p>
+                </div>
+                <div class="stat-card" data-color="warning">
+                    <h3>${classCount}</h3>
+                    <p>参与班级数</p>
+                </div>
+                <div class="stat-card" data-color="primary">
+                    <h3>${historyCount}</h3>
+                    <p>历史考试次数</p>
+                </div>
+            `;
+        }
+        
+        function displaySingleExamStats(examId) {
+            const statsGrid = document.getElementById('statsGrid');
+            const history = DataManager.getHistory();
+            const exam = history.find(e => e.examId === examId);
+            
+            if (!exam) return;
+            
+            const students = exam.students;
+            const totalStudents = students.length;
+            
+            // 计算班级数
+            const classes = new Set(students.map(s => s.class));
+            const classCount = classes.size;
+            
+            // 计算该次考试的统计数据
+            let totalScores = 0;
+            let failingCount = 0;
+            
+            students.forEach(student => {
+                totalScores += student.totalScore;
+                if (student.totalScore < 60) {
+                    failingCount++;
+                }
+            });
+            
+            const averageScore = totalStudents > 0 ? (totalScores / totalStudents).toFixed(1) : 0;
+            const passingRate = totalStudents > 0 ? (((totalStudents - failingCount) / totalStudents) * 100).toFixed(1) : 0;
+            
+            const examDate = new Date(exam.examDate);
+            const dateStr = `${examDate.getFullYear()}年${examDate.getMonth()+1}月${examDate.getDate()}日`;
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card" data-color="primary">
+                    <h3>${totalStudents}</h3>
+                    <p>参考学生数</p>
+                </div>
+                <div class="stat-card" data-color="success">
+                    <h3>${averageScore}</h3>
+                    <p>平均分</p>
+                </div>
+                <div class="stat-card" data-color="primary">
+                    <h3>${passingRate}%</h3>
+                    <p>及格率</p>
+                </div>
+                <div class="stat-card" data-color="warning">
+                    <h3>${classCount}</h3>
+                    <p>参与班级数</p>
+                </div>
+                <div class="stat-card">
+                    <h3 style="font-size: 1rem;">${dateStr}</h3>
+                    <p>考试日期</p>
+                </div>
+            `;
+        }
+        
+        function displayExamOverviewCards() {
+            const examCards = document.getElementById('examCards');
+            const history = DataManager.getHistory().sort((a, b) => new Date(b.examDate) - new Date(a.examDate));
+            
+            if (history.length === 0) {
+                examCards.innerHTML = '<p style="text-align: center; color: #6c757d;">暂无考试记录</p>';
+                return;
+            }
+            
+            examCards.innerHTML = history.map(exam => {
+                const students = exam.students;
+                const totalStudents = students.length;
+                const classes = new Set(students.map(s => s.class));
+                const classCount = classes.size;
+                
+                const totalScores = students.reduce((sum, s) => sum + s.totalScore, 0);
+                const averageScore = totalStudents > 0 ? (totalScores / totalStudents).toFixed(1) : 0;
+                const failingCount = students.filter(s => s.totalScore < 60).length;
+                const passingRate = totalStudents > 0 ? (((totalStudents - failingCount) / totalStudents) * 100).toFixed(1) : 0;
+                
+                const examDate = new Date(exam.examDate);
+                const dateStr = `${examDate.getMonth()+1}/${examDate.getDate()}`;
+                
+                return `
+                    <div class="stat-card" onclick="document.getElementById('examTimeFilter').value='${exam.examId}'; filterByExamTime();">
+                        <h3>${dateStr}</h3>
+                        <p style="margin: 4px 0 8px 0; font-size: 0.75rem; color: #374151; font-weight: 600;">${exam.fileName}</p>
+                        <div style="font-size: 0.75rem; color: #6b7280; line-height: 1.3; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; text-align: left;">
+                            <div>学生: ${totalStudents}</div>
+                            <div>班级: ${classCount}</div>
+                            <div>平均: ${averageScore}</div>
+                            <div>及格: ${passingRate}%</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function displayStudentsTable(selectedExamId = 'latest') {
+            const container = document.getElementById('studentsContainer');
+            container.innerHTML = '';
+            
+            let displayData;
+            const failingFilter = document.getElementById('failingFilter').value;
+            
+            if (selectedExamId === 'latest') {
+                // 显示最新成绩
+                const uniqueStudents = {};
+                allData.forEach(student => {
+                    const existing = uniqueStudents[student.studentId];
+                    if (!existing || new Date(student.examDate) > new Date(existing.examDate)) {
+                        uniqueStudents[student.studentId] = student;
+                    }
+                });
+                displayData = Object.values(uniqueStudents);
+            } else {
+                // 显示特定考试的成绩
+                const history = DataManager.getHistory();
+                const exam = history.find(e => e.examId === selectedExamId);
+                displayData = exam ? exam.students.map(s => ({...s, fileName: exam.fileName, examDate: exam.examDate, examId: exam.examId})) : [];
+            }
+            
+            // 根据成绩筛选器过滤数据
+            if (failingFilter === 'failing') {
+                displayData = displayData.filter(student => student.totalScore < 60);
+            } else if (failingFilter === 'passing') {
+                displayData = displayData.filter(student => student.totalScore >= 60);
+            }
+            
+            // 智能排序：不及格学生优先，然后按班级，最后按座号
+            displayData.sort((a, b) => {
+                // 首先按是否及格排序（不及格的在前）
+                const aFailing = a.totalScore < 60;
+                const bFailing = b.totalScore < 60;
+                if (aFailing && !bFailing) return -1;
+                if (!aFailing && bFailing) return 1;
+                
+                // 然后按班级排序
+                if (a.class !== b.class) {
+                    return parseInt(a.class) - parseInt(b.class);
+                }
+                
+                // 最后按座号排序
+                return parseInt(a.seatNumber) - parseInt(b.seatNumber);
+            });
+            
+            // 显示统计信息
+            const totalCount = displayData.length;
+            const failingCount = displayData.filter(s => s.totalScore < 60).length;
+            
+            if (totalCount === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 50px; color: #6c757d;"><h3>没有找到符合条件的学生</h3></div>';
+                return;
+            }
+            
+            // 添加统计信息头部
+            const statsHeader = document.createElement('div');
+            statsHeader.style.cssText = 'background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;';
+            statsHeader.innerHTML = `
+                <strong>当前显示：${totalCount}名学生，其中不及格${failingCount}人</strong>
+                ${failingCount > 0 ? '<span style="color: #dc3545; margin-left: 15px;">⚠️ 优先显示不及格学生</span>' : ''}
+            `;
+            container.appendChild(statsHeader);
+            
+            // 为每个学生创建卡片
+            displayData.forEach(student => {
+                const studentCard = document.createElement('div');
+                const isFailing = student.totalScore < 60;
+                studentCard.className = `student-card ${isFailing ? 'failing' : ''}`;
+                
+                // 生成分项成绩
+                let scoreBreakdown = '';
+                if (student.scoreDetails && student.scoreDetails.length > 0) {
+                    student.scoreDetails.forEach(detail => {
+                        scoreBreakdown += `
+                            <div class="score-item">
+                                <h4>${detail.subject}</h4>
+                                <div class="score">${detail.score}</div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    scoreBreakdown = '<p style="text-align: center; color: #6c757d;">暂无详细分数</p>';
+                }
+                
+                // 创建唯一的chart ID
+                const chartId = `chart-${student.studentId}`;
+                
+                studentCard.innerHTML = `
+                    <div class="student-header" onclick="toggleStudentDetails('${student.studentId}')">
+                        <div class="student-info">
+                            <div class="student-class-badge">${student.class}班</div>
+                            <div class="student-basic">
+                                <h3>${student.name}</h3>
+                                <p>${student.seatNumber}号 - ${student.studentId}</p>
+                            </div>
+                        </div>
+                        <div class="student-score-summary">
+                            <div class="total-score ${isFailing ? 'score-low' : ''}">
+                                ${student.totalScore.toFixed(1)}分
+                            </div>
+                            <div class="expand-icon">▼</div>
+                        </div>
+                    </div>
+                    <div class="student-details" id="details-${student.studentId}">
+                        <div class="score-breakdown">
+                            ${scoreBreakdown}
+                        </div>
+                        <div class="chart-mini">
+                            <canvas id="${chartId}" height="150"></canvas>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(studentCard);
+            });
+            
+            // 延迟创建图表，只有在展开时才创建
+            window.studentChartData = {};
+            displayData.forEach(student => {
+                window.studentChartData[student.studentId] = {
+                    student: student,
+                    selectedExamId: selectedExamId,
+                    chartCreated: false
+                };
+            });
+        }
+        
+        // 切换学生详情显示
+        function toggleStudentDetails(studentId) {
+            const card = document.querySelector(`#details-${studentId}`).closest('.student-card');
+            const isExpanded = card.classList.contains('expanded');
+            
+            if (isExpanded) {
+                card.classList.remove('expanded');
+            } else {
+                card.classList.add('expanded');
+                
+                // 如果图表还没有创建，现在创建
+                const chartData = window.studentChartData[studentId];
+                if (chartData && !chartData.chartCreated) {
+                    setTimeout(() => {
+                        createStudentTrendChart(`chart-${studentId}`, chartData.student, chartData.selectedExamId);
+                        chartData.chartCreated = true;
+                    }, 100);
+                }
+            }
+        }
+        
+        // 批量展开/折叠所有学生详情
+        let allExpanded = false;
+        function toggleAllDetails() {
+            const cards = document.querySelectorAll('.student-card');
+            const btn = document.getElementById('toggleAllBtn');
+            
+            cards.forEach(card => {
+                const studentId = card.querySelector('.student-details').id.replace('details-', '');
+                
+                if (allExpanded) {
+                    card.classList.remove('expanded');
+                } else {
+                    card.classList.add('expanded');
+                    
+                    // 创建图表
+                    const chartData = window.studentChartData[studentId];
+                    if (chartData && !chartData.chartCreated) {
+                        setTimeout(() => {
+                            createStudentTrendChart(`chart-${studentId}`, chartData.student, chartData.selectedExamId);
+                            chartData.chartCreated = true;
+                        }, 100);
+                    }
+                }
+            });
+            
+            allExpanded = !allExpanded;
+            btn.textContent = allExpanded ? '折叠全部详情' : '展开全部详情';
+        }
+        
+        function createStudentTrendChart(chartId, studentData, selectedExamId = 'latest') {
+            const ctx = document.getElementById(chartId).getContext('2d');
+            
+            // 获取该学生的完整历史数据
+            let studentHistory = DataManager.getStudentHistory(studentData.studentId);
+            
+            // 如果选择了特定考试，只显示到该考试时间为止的数据
+            if (selectedExamId !== 'latest' && selectedExamId !== 'all') {
+                const history = DataManager.getHistory();
+                const selectedExam = history.find(e => e.examId === selectedExamId);
+                if (selectedExam) {
+                    const cutoffDate = new Date(selectedExam.examDate);
+                    studentHistory = studentHistory.filter(h => new Date(h.examDate) <= cutoffDate);
+                }
+            }
+            
+            if (studentHistory.length === 0) {
+                // 如果没有历史数据，显示提示
+                ctx.font = '14px Arial';
+                ctx.fillStyle = '#6c757d';
+                ctx.textAlign = 'center';
+                ctx.fillText('暂无历史数据', ctx.canvas.width / 2, ctx.canvas.height / 2);
+                return;
+            }
+            
+            // 按交卷时间排序，如果没有交卷时间则使用考试日期
+            studentHistory.sort((a, b) => {
+                const dateA = new Date(a.submitTime || a.examDate);
+                const dateB = new Date(b.submitTime || b.examDate);
+                return dateA - dateB;
+            });
+            
+            const labels = studentHistory.map((h, index) => {
+                // 优先使用交卷时间，如果没有则使用考试日期
+                const dateStr = h.submitTime || h.examDate;
+                
+                // 解析日期字符串，支持多种格式
+                let date;
+                let timeStr = '';
+                if (dateStr && dateStr.includes(' ')) {
+                    // 如果是 "2025-06-25 15:40:06" 格式
+                    const parts = dateStr.split(' ');
+                    date = new Date(dateStr);
+                    if (!isNaN(date.getTime())) {
+                        // 检查是否同一天有多个不同试卷
+                        const currentDate = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+                        const sameDayDifferentExams = studentHistory.filter(item => {
+                            const itemDate = new Date(item.submitTime || item.examDate);
+                            const itemDateStr = `${itemDate.getFullYear()}-${String(itemDate.getMonth()+1).padStart(2,'0')}-${String(itemDate.getDate()).padStart(2,'0')}`;
+                            return itemDateStr === currentDate && item.examNumber !== h.examNumber;
+                        });
+                        
+                        // 如果同一天有不同试卷，显示时间
+                        if (sameDayDifferentExams.length > 0) {
+                            const hours = date.getHours();
+                            const minutes = String(date.getMinutes()).padStart(2, '0');
+                            timeStr = ` ${hours}:${minutes}`;
+                        }
+                    }
+                } else {
+                    date = new Date(dateStr);
+                }
+                
+                if (!isNaN(date.getTime())) {
+                    return `${date.getMonth() + 1}/${date.getDate()}${timeStr}`;
+                } else {
+                    // 如果日期无效，尝试从字符串中提取日期部分
+                    if (dateStr && dateStr.includes('-')) {
+                        const parts = dateStr.split(' ')[0].split('-');
+                        if (parts.length >= 3) {
+                            return `${parseInt(parts[1])}/${parseInt(parts[2])}`;
+                        }
+                    }
+                    return '未知';
+                }
+            });
+            const scores = studentHistory.map(h => h.totalScore);
+            
+            // 计算趋势和高亮当前选择的考试
+            const hasImprovement = scores.length > 1 && scores[scores.length - 1] > scores[0];
+            const trendColor = hasImprovement ? '#28a745' : scores.length > 1 ? '#dc3545' : '#007bff';
+            
+            // 如果选择了特定考试，高亮该时间点
+            let highlightIndex = -1;
+            if (selectedExamId !== 'latest' && selectedExamId !== 'all') {
+                const history = DataManager.getHistory();
+                const selectedExam = history.find(e => e.examId === selectedExamId);
+                if (selectedExam) {
+                    highlightIndex = studentHistory.findIndex(h => h.examId === selectedExamId);
+                }
+            } else {
+                // 高亮最新的考试
+                highlightIndex = studentHistory.length - 1;
+            }
+            
+            // 设置点的样式
+            const pointColors = scores.map((_, index) => 
+                index === highlightIndex ? '#ff6b35' : trendColor
+            );
+            const pointRadii = scores.map((_, index) => 
+                index === highlightIndex ? 8 : 6
+            );
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `${studentData.name}的成绩变化`,
+                        data: scores,
+                        borderColor: trendColor,
+                        backgroundColor: trendColor + '20',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: pointRadii,
+                        pointHoverRadius: 10,
+                        pointBackgroundColor: pointColors,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2.2,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: selectedExamId === 'latest' ? 
+                                `成绩趋势 (${studentHistory.length}次考试)` :
+                                `截至选定考试的成绩趋势 (${studentHistory.length}次考试)`,
+                            font: {
+                                size: 12,
+                                weight: 'bold'
+                            },
+                            padding: {
+                                top: 10,
+                                bottom: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: trendColor,
+                            borderWidth: 1,
+                            cornerRadius: 6,
+                            callbacks: {
+                                title: function(context) {
+                                    const index = context[0].dataIndex;
+                                    const dateStr = studentHistory[index].submitTime || studentHistory[index].examDate;
+                                    
+                                    // 解析日期字符串，支持多种格式
+                                    let date = new Date(dateStr);
+                                    if (isNaN(date.getTime()) && dateStr.includes(' ')) {
+                                        // 如果是 "2025-06-25 15:40:06" 格式，只取日期部分
+                                        const datePart = dateStr.split(' ')[0];
+                                        date = new Date(datePart);
+                                    }
+                                    
+                                    if (!isNaN(date.getTime())) {
+                                        return `${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日`;
+                                    }
+                                    return dateStr;
+                                },
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const isHighlighted = index === highlightIndex;
+                                    return `成绩: ${context.parsed.y.toFixed(1)}分${isHighlighted ? ' (当前选择)' : ''}`;
+                                },
+                                afterLabel: function(context) {
+                                    const index = context.dataIndex;
+                                    return `文件: ${studentHistory[index].fileName}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: Math.max(100, Math.max(...scores) * 1.1),
+                            min: Math.max(0, Math.min(...scores) * 0.9 - 10),
+                            title: {
+                                display: true,
+                                text: '分数',
+                                font: {
+                                    size: 11,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.08)',
+                                lineWidth: 1
+                            },
+                            ticks: {
+                                font: {
+                                    size: 10
+                                },
+                                color: '#666',
+                                stepSize: 10,
+                                callback: function(value) {
+                                    return value.toFixed(1) + '分';
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '考试日期',
+                                font: {
+                                    size: 11,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)',
+                                lineWidth: 1
+                            },
+                            ticks: {
+                                font: {
+                                    size: 10
+                                },
+                                color: '#666',
+                                maxRotation: 45,
+                                minRotation: 0,
+                                padding: 10
+                            },
+                            offset: true
+                        }
+                    },
+                    elements: {
+                        line: {
+                            tension: scores.length > 2 ? 0.3 : 0.1
+                        },
+                        point: {
+                            hoverBorderWidth: 3
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            left: 15,
+                            right: 25,
+                            top: 10,
+                            bottom: 15
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayTrendsChart() {
+            // 趋势图现在已经集成到学生卡片中，不需要单独的函数
+            return;
+        }
+
+        function showTab(tabName) {
+            // 隐藏所有tab内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // 移除所有tab的active类
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的tab内容
+            document.getElementById(tabName).classList.add('active');
+            
+            // 给对应的tab按钮添加active类
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

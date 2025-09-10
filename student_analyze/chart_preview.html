@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图表样式预览</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #9333ea;
+            padding-bottom: 10px;
+        }
+        .chart-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .chart-wrapper {
+            height: 250px;
+            position: relative;
+            margin: 20px 0;
+        }
+        .description {
+            background: #f3e8ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        .score-display {
+            font-size: 24px;
+            color: #9333ea;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="color: #9333ea;">图表样式预览</h1>
+        
+        <div class="chart-section">
+            <h2>场景1：同一天同试卷多次提交（只显示最高分）</h2>
+            <div class="description">
+                <p>张三在1月10日提交了3次试卷001：65分→75分→85分</p>
+                <p>系统只保留最高分：<span class="score-display">85.0分</span></p>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chart1"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <h2>场景2：同一天不同试卷（X轴显示具体时间）</h2>
+            <div class="description">
+                <p>张三在1月15日考了两个不同试卷：</p>
+                <p>上午9:00 试卷002：78分 | 下午14:30 试卷003：82分</p>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chart2"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <h2>场景3：不同日期考试（X轴只显示日期）</h2>
+            <div class="description">
+                <p>张三的历史成绩趋势：多个日期的考试记录</p>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chart3"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <h2>样式特点展示</h2>
+            <div class="description">
+                <ul>
+                    <li>✅ Y轴分数显示1位小数（如：60.0分、85.0分）</li>
+                    <li>✅ 固定宽高比2.2，避免曲线拉长</li>
+                    <li>✅ 坐标点不贴边，右侧留25px空间</li>
+                    <li>✅ 鼠标悬停显示完整日期（年月日格式）</li>
+                    <li>✅ 同一天不同试卷显示具体时间</li>
+                    <li>✅ 紫色主题配色</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 场景1：同一天同试卷，只显示一个点（最高分）
+        const ctx1 = document.getElementById('chart1').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: ['1/5', '1/10', '1/15', '1/20'],
+                datasets: [{
+                    label: '张三的成绩变化',
+                    data: [75.5, 85.0, 78.0, 90.0],
+                    borderColor: '#28a745',
+                    backgroundColor: '#28a74520',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 6,
+                    pointHoverRadius: 10,
+                    pointBackgroundColor: '#28a745',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2.2,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: { display: false },
+                    title: {
+                        display: true,
+                        text: '成绩趋势 (4次考试)',
+                        font: { size: 12, weight: 'bold' },
+                        padding: { top: 10, bottom: 15 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        callbacks: {
+                            title: () => '2025年1月10日',
+                            label: (context) => `成绩: ${context.parsed.y.toFixed(1)}分`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        min: 0,
+                        title: {
+                            display: true,
+                            text: '分数',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        ticks: {
+                            stepSize: 10,
+                            callback: value => value.toFixed(1) + '分'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '考试日期',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        ticks: { padding: 10 },
+                        offset: true
+                    }
+                },
+                layout: {
+                    padding: { left: 15, right: 25, top: 10, bottom: 15 }
+                }
+            }
+        });
+
+        // 场景2：同一天不同试卷，X轴显示时间
+        const ctx2 = document.getElementById('chart2').getContext('2d');
+        new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: ['1/10', '1/15 9:00', '1/15 14:30', '1/20'],
+                datasets: [{
+                    label: '张三的成绩变化',
+                    data: [85.0, 78.0, 82.0, 90.0],
+                    borderColor: '#9333ea',
+                    backgroundColor: '#9333ea20',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: [6, 8, 8, 6],
+                    pointHoverRadius: 10,
+                    pointBackgroundColor: ['#9333ea', '#ff6b35', '#ff6b35', '#9333ea'],
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2.2,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: { display: false },
+                    title: {
+                        display: true,
+                        text: '成绩趋势 - 同日不同试卷',
+                        font: { size: 12, weight: 'bold' },
+                        padding: { top: 10, bottom: 15 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        borderColor: '#9333ea',
+                        borderWidth: 1,
+                        callbacks: {
+                            title: (context) => {
+                                const labels = ['2025年1月10日', '2025年1月15日 上午', '2025年1月15日 下午', '2025年1月20日'];
+                                return labels[context[0].dataIndex];
+                            },
+                            label: (context) => `成绩: ${context.parsed.y.toFixed(1)}分`,
+                            afterLabel: (context) => {
+                                const exams = ['试卷001', '试卷002', '试卷003', '试卷004'];
+                                return `文件: ${exams[context.dataIndex]}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        min: 70,
+                        title: {
+                            display: true,
+                            text: '分数',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        ticks: {
+                            stepSize: 10,
+                            callback: value => value.toFixed(1) + '分'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '考试日期',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        ticks: { 
+                            padding: 10,
+                            maxRotation: 45,
+                            minRotation: 0
+                        },
+                        offset: true
+                    }
+                },
+                layout: {
+                    padding: { left: 15, right: 25, top: 10, bottom: 15 }
+                }
+            }
+        });
+
+        // 场景3：不同日期，X轴只显示日期
+        const ctx3 = document.getElementById('chart3').getContext('2d');
+        new Chart(ctx3, {
+            type: 'line',
+            data: {
+                labels: ['1/5', '1/10', '1/15', '1/20', '1/25'],
+                datasets: [{
+                    label: '张三的成绩变化',
+                    data: [72.0, 85.0, 80.0, 90.0, 88.0],
+                    borderColor: '#28a745',
+                    backgroundColor: '#28a74520',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.1,
+                    pointRadius: 6,
+                    pointHoverRadius: 10,
+                    pointBackgroundColor: '#28a745',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2.2,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: { display: false },
+                    title: {
+                        display: true,
+                        text: '成绩趋势 (5次考试)',
+                        font: { size: 12, weight: 'bold' },
+                        padding: { top: 10, bottom: 15 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        callbacks: {
+                            title: (context) => {
+                                const dates = ['2025年1月5日', '2025年1月10日', '2025年1月15日', '2025年1月20日', '2025年1月25日'];
+                                return dates[context[0].dataIndex];
+                            },
+                            label: (context) => `成绩: ${context.parsed.y.toFixed(1)}分`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        min: 60,
+                        title: {
+                            display: true,
+                            text: '分数',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.08)',
+                            lineWidth: 1
+                        },
+                        ticks: {
+                            font: { size: 10 },
+                            color: '#666',
+                            stepSize: 10,
+                            callback: value => value.toFixed(1) + '分'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '考试日期',
+                            font: { size: 11, weight: 'bold' }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)',
+                            lineWidth: 1
+                        },
+                        ticks: {
+                            font: { size: 10 },
+                            color: '#666',
+                            padding: 10
+                        },
+                        offset: true
+                    }
+                },
+                layout: {
+                    padding: { left: 15, right: 25, top: 10, bottom: 15 }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

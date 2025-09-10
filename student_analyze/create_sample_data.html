@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成测试数据</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #9333ea;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #9333ea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #7c3aed;
+        }
+        .info {
+            background: #f3e8ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        pre {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            border: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>测试数据生成器</h1>
+        
+        <div class="info">
+            <h3>数据说明：</h3>
+            <ul>
+                <li>生成3个学生的多次考试数据</li>
+                <li>包含同一天同试卷多次提交（取最高分）</li>
+                <li>包含同一天不同试卷的情况（X轴显示具体时间）</li>
+                <li>学号格式：20240101 (2024班01号)</li>
+            </ul>
+        </div>
+
+        <button onclick="generateData1()">生成数据集1 - 同一天同试卷多次提交</button>
+        <button onclick="generateData2()">生成数据集2 - 同一天不同试卷</button>
+        <button onclick="generateData3()">生成数据集3 - 不同日期考试</button>
+        
+        <div id="output" style="margin-top: 20px;"></div>
+    </div>
+
+    <script>
+        // 生成数据集1：同一天同试卷多次提交
+        function generateData1() {
+            const data = [
+                // 学生1：同一天试卷001提交3次，分数递增
+                {
+                    '序列号': '001',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-10 09:30:00',
+                    '成绩': 65,
+                    '单选题1(Excel)': 20,
+                    '单选题2(Excel)': 15,
+                    '程序设计1(Python)': 15,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '001',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-10 10:45:00',
+                    '成绩': 75,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 20,
+                    '程序设计1(Python)': 15,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '001',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-10 14:20:00',
+                    '成绩': 85,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 15
+                },
+                // 学生2
+                {
+                    '序列号': '001',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-10 09:35:00',
+                    '成绩': 55,
+                    '单选题1(Excel)': 15,
+                    '单选题2(Excel)': 15,
+                    '程序设计1(Python)': 10,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '001',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-10 11:20:00',
+                    '成绩': 70,
+                    '单选题1(Excel)': 20,
+                    '单选题2(Excel)': 20,
+                    '程序设计1(Python)': 15,
+                    '程序设计2(Python)': 15
+                }
+            ];
+            
+            downloadExcel(data, '同天同试卷多次提交_20250110.xlsx');
+            showInfo('数据集1', '同一天（1月10日）同试卷（001）多次提交，系统应该取最高分');
+        }
+
+        // 生成数据集2：同一天不同试卷
+        function generateData2() {
+            const data = [
+                // 学生1：同一天考了两个不同试卷
+                {
+                    '序列号': '002',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-15 09:00:00',
+                    '成绩': 78,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 23,
+                    '程序设计1(Python)': 15,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '003',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-15 14:30:00',
+                    '成绩': 82,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 22,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 15
+                },
+                // 学生2：同一天考了两个不同试卷
+                {
+                    '序列号': '002',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-15 09:05:00',
+                    '成绩': 65,
+                    '单选题1(Excel)': 20,
+                    '单选题2(Excel)': 20,
+                    '程序设计1(Python)': 10,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '003',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-15 14:35:00',
+                    '成绩': 72,
+                    '单选题1(Excel)': 22,
+                    '单选题2(Excel)': 20,
+                    '程序设计1(Python)': 15,
+                    '程序设计2(Python)': 15
+                },
+                // 学生3
+                {
+                    '序列号': '002',
+                    '学号': '20240103',
+                    '姓名': '王五',
+                    '毕业时间': '2025-01-15 09:10:00',
+                    '成绩': 88,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 18,
+                    '程序设计2(Python)': 20
+                },
+                {
+                    '序列号': '003',
+                    '学号': '20240103',
+                    '姓名': '王五',
+                    '毕业时间': '2025-01-15 14:40:00',
+                    '成绩': 92,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 22,
+                    '程序设计2(Python)': 20
+                }
+            ];
+            
+            downloadExcel(data, '同天不同试卷_20250115.xlsx');
+            showInfo('数据集2', '同一天（1月15日）不同试卷（002和003），趋势图X轴应显示具体时间');
+        }
+
+        // 生成数据集3：不同日期考试
+        function generateData3() {
+            const data = [
+                // 1月20日 - 试卷004
+                {
+                    '序列号': '004',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-20 10:00:00',
+                    '成绩': 90,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 20
+                },
+                {
+                    '序列号': '004',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-20 10:05:00',
+                    '成绩': 75,
+                    '单选题1(Excel)': 20,
+                    '单选题2(Excel)': 20,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '004',
+                    '学号': '20240103',
+                    '姓名': '王五',
+                    '毕业时间': '2025-01-20 10:10:00',
+                    '成绩': 95,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 25,
+                    '程序设计2(Python)': 20
+                },
+                // 1月25日 - 试卷005
+                {
+                    '序列号': '005',
+                    '学号': '20240101',
+                    '姓名': '张三',
+                    '毕业时间': '2025-01-25 14:00:00',
+                    '成绩': 88,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 23,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 20
+                },
+                {
+                    '序列号': '005',
+                    '学号': '20240102',
+                    '姓名': '李四',
+                    '毕业时间': '2025-01-25 14:05:00',
+                    '成绩': 80,
+                    '单选题1(Excel)': 22,
+                    '单选题2(Excel)': 23,
+                    '程序设计1(Python)': 20,
+                    '程序设计2(Python)': 15
+                },
+                {
+                    '序列号': '005',
+                    '学号': '20240103',
+                    '姓名': '王五',
+                    '毕业时间': '2025-01-25 14:10:00',
+                    '成绩': 93,
+                    '单选题1(Excel)': 25,
+                    '单选题2(Excel)': 25,
+                    '程序设计1(Python)': 23,
+                    '程序设计2(Python)': 20
+                }
+            ];
+            
+            downloadExcel(data, '不同日期考试_202501.xlsx');
+            showInfo('数据集3', '不同日期（1月20日和1月25日）的考试，趋势图X轴只显示日期');
+        }
+
+        function downloadExcel(data, filename) {
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+            XLSX.writeFile(wb, filename);
+        }
+
+        function showInfo(title, description) {
+            document.getElementById('output').innerHTML = `
+                <div class="info">
+                    <h3>${title} 已生成</h3>
+                    <p>${description}</p>
+                    <p>请在学生成绩分析系统中上传此文件查看效果。</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
